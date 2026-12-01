@@ -15,9 +15,6 @@ from psycop.common.model_training_v2.config.baseline_pipeline import train_basel
 from psycop.projects.ect.feature_generation.cohort_definition.outcome_specification.combined import (
     add_first_ect_time_after_prediction_time,
 )
-from psycop.projects.ect.model_evaluation.performance_by_ppr.days_from_first_positive_to_event import (
-    get_time_from_first_positive_to_diagnosis_df,
-)
 from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
 
 

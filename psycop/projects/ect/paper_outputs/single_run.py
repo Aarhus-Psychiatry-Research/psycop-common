@@ -31,8 +31,6 @@ from psycop.projects.ect.model_evaluation.auroc_by.roc_by_multiple_runs_model im
 from psycop.projects.ect.model_evaluation.feature_importance import (
     ect_feature_importance_table_facade,
 )
-from psycop.projects.ect.model_evaluation.performance_by_ppr.model import performance_by_ppr_model
-from psycop.projects.ect.model_evaluation.performance_by_ppr.view import performance_by_ppr_view
 from psycop.projects.ect.model_evaluation.single_run_main import single_run_main
 from psycop.projects.ect.model_evaluation.single_run_robustness import single_run_robustness
 from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
@@ -76,14 +74,6 @@ def _markdown_artifacts_facade(
         eval_frame=eval_frame, sex_df=sex_df, all_visits_df=all_visits_df, birthdays=birthdays_df
     )
     robustness_figure.savefig(robustness_figure_output_path)
-
-    # Performance by PPR
-    performance_by_ppr_output_path = output_path / f"{outcome_label}_performance_by_ppr.csv"
-    performance_by_ppr_table = performance_by_ppr_view(
-        performance_by_ppr_model(eval_df=eval_frame, positive_rates=pos_proportions),
-        outcome_label=outcome_label,
-    )
-    performance_by_ppr_table.write_csv(performance_by_ppr_output_path)
 
     pos_rate_percent = f"{int(primary_pos_proportion * 100)}"
     artifacts = [
