@@ -139,7 +139,7 @@ def ect_output_performance_by_ppr(
 
 
 if __name__ == "__main__":
-    for feature_set in ["structured_only", "text_only", "structured_text"]:
+    for feature_set in ["structured_data", "text_only", "structured_text"]:
         experiment = f"ECT-{feature_set}-xgboost"
         experiment_path = f"E:/shared_resources/ect/eval_runs/{experiment}_evaluated_on_test"
 

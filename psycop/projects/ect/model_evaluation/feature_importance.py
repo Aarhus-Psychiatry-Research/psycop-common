@@ -84,7 +84,7 @@ def ect_feature_importance_table_facade(pipeline: Pipeline, output_dir: Path) ->
 
 
 if __name__ == "__main__":
-    for feature_set in ["structured_only", "text_only", "structured_text"]:
+    for feature_set in ["structured_data", "text_only", "structured_text"]:
         experiment = f"ECT-{feature_set}-xgboost"
         experiment_path = f"E:/shared_resources/ect/eval_runs/{experiment}_evaluated_on_test"
         pipeline = joblib.load(Path(experiment_path) / "sklearn_pipe.pkl")

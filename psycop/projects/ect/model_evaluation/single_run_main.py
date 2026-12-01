@@ -104,7 +104,7 @@ if __name__ == "__main__":
     structured_text_df = read_eval_df_from_disk(structured_text_experiment_path)
 
     # read other dfs
-    structured_only_experiment = "ECT-structured_only-xgboost"
+    structured_only_experiment = "ECT-structured_data-xgboost"
     structured_only_experiment_path = (
         f"E:/shared_resources/ect/eval_runs/{structured_only_experiment}_evaluated_on_test"
     )
@@ -122,7 +122,7 @@ if __name__ == "__main__":
         "Structured + text": structured_text_df,
     }
 
-    feature_sets = ["structured_only", "text_only", "structured_text"]
+    feature_sets = ["structured_data", "text_only", "structured_text"]
 
     for feature_set_name in feature_sets:
         experiment = f"ECT-{feature_set_name}-xgboost"

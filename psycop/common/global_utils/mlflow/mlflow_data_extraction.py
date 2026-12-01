@@ -164,7 +164,7 @@ if __name__ == "__main__":
     best_config = (
         MlflowClientWrapper()
         .get_best_run_from_experiment(
-            experiment_name="ECT-structured_only-xgboost", metric="all_oof_BinaryAUROC"
+            experiment_name="ECT-structured_data-xgboost", metric="all_oof_BinaryAUROC"
         )
         .get_config()
     )

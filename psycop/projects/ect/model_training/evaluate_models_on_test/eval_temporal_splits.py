@@ -130,7 +130,7 @@ def evaluate_feature_set_and_year(
 
 if __name__ == "__main__":
     populate_baseline_registry()
-    feature_sets = ["structured_only", "text_only", "structured_text"]
+    feature_sets = ["structured_data", "text_only", "structured_text"]
     train_end_years = range(16, 21)
 
     # Create a list of all combinations of feature_set and train_end_year

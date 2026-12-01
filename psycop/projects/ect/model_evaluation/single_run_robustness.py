@@ -76,7 +76,7 @@ if __name__ == "__main__":
     from psycop.common.global_utils.mlflow.mlflow_data_extraction import EvalFrame
     from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
 
-    for feature_set in ["structured_only", "text_only", "structured_text"]:
+    for feature_set in ["structured_data", "text_only", "structured_text"]:
         experiment = f"ECT-{feature_set}-xgboost"
         experiment_path = f"E:/shared_resources/ect/eval_runs/{experiment}_evaluated_on_test"
         experiment_df = read_eval_df_from_disk(experiment_path)
