@@ -393,4 +393,8 @@ ignore:
     - '*':
         reason: Gunicorn not installed on windows (uvicorn instead). Approved via slack converstaion in programming channel on 23-11-26.
         created: 2026-11-23T15:27:00.000Z
+  SNYK-PYTHON-PILLOW-23049969:
+    - '*':
+      reason: Vulnerable through ImageMath module used on .tiff files. We do not use either. Approved via slack conversation in programming channel on 02-12-26.
+      created: 2026-12-02T14:26:00.000Z
 patch: {}
