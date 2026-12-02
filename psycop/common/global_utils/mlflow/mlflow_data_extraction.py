@@ -161,12 +161,10 @@ class MlflowClientWrapper:
 
 
 if __name__ == "__main__":
-    df = MlflowClientWrapper().get_all_metrics_for_experiment("text_exp")
-
     best_config = (
         MlflowClientWrapper()
         .get_best_run_from_experiment(
-            experiment_name="scz-bp_3_year_lookahead", metric="all_oof_BinaryAUROC"
+            experiment_name="ECT-structured_data-xgboost", metric="all_oof_BinaryAUROC"
         )
         .get_config()
     )

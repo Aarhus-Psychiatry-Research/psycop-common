@@ -1,7 +1,6 @@
 import pandas as pd
 import polars as pl
 
-from psycop.common.global_utils.mlflow.mlflow_data_extraction import MlflowClientWrapper
 from psycop.projects.ect.feature_generation.cohort_definition.outcome_specification.procedure_codes import (
     get_ect_procedures,
 )
@@ -43,16 +42,3 @@ def add_first_ect_time_after_prediction_time(prediction_time_df: pl.DataFrame) -
     )
 
     return result_df
-
-
-if __name__ == "__main__":
-    eval_frame = (
-        MlflowClientWrapper()
-        .get_run(
-            experiment_name="ECT hparam, structured_only, xgboost, no lookbehind filter",
-            run_name="inquisitive-koi-243",
-        )
-        .eval_frame()
-    )
-    df_vector = add_first_ect_time_after_prediction_time(eval_frame.frame)
-    df_vector.filter(pl.col("timestamp_outcome").is_not_null())

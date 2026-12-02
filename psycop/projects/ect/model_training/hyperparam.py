@@ -7,24 +7,7 @@ from psycop.common.model_training_v2.hyperparameter_suggester.optuna_hyperparame
 )
 
 FEATURE_SETS = {
-    "structured_only": [
-        "basic",
-        "contacts",
-        "ham-broset",
-        "diagnoses",
-        "medication",
-        "leave-suicide",
-    ],
-    "text_only": ["text"],
-    "structured_text": [
-        "basic",
-        "contacts",
-        "ham-broset",
-        "diagnoses",
-        "medication",
-        "leave-suicide",
-        "text",
-    ],
+    "structured": ["basic", "contacts", "ham-broset", "diagnoses", "medication", "leave-suicide"]
 }
 
 
@@ -36,14 +19,11 @@ def hyperparameter_search(cfg: PsycopConfig):
 
     # Set run name
     for feature_set, features in FEATURE_SETS.items():
-        cfg.mut(
-            "logger.*.mlflow.experiment_name",
-            f"ECT-trunc-and-hp-{feature_set}-xgboost-no-lookbehind-filter",
-        )
+        cfg.mut("logger.*.mlflow.experiment_name", f"ECT-{feature_set}-xgboost")
 
         cfg.mut(
             "logger.*.disk_logger.run_path",
-            f"E:/shared_resources/ect/training/ECT-trunc-and-hp-{feature_set}-xgboost-no-lookbehind-filter",
+            f"E:/shared_resources/ect/training/ECT-{feature_set}-xgboost",
         )
 
         layer_regex = "|".join(features)

@@ -51,7 +51,7 @@ if __name__ == "__main__":
     from psycop.common.global_utils.mlflow.mlflow_data_extraction import EvalFrame
     from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
 
-    experiment = "ECT-hparam-structured_only-xgboost-no-lookbehind-filter"
+    experiment = "ECT-structured_text-xgboost"
     experiment_path = f"E:/shared_resources/ect/eval_runs/{experiment}_best_run_evaluated_on_test"
     experiment_df = read_eval_df_from_disk(experiment_path)
     eval_frame = EvalFrame(frame=experiment_df, allow_extra_columns=True)

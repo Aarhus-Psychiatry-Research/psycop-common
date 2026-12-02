@@ -108,9 +108,7 @@ def eval_geographic_split_test_set(
 if __name__ == "__main__":
     populate_baseline_registry()
 
-    feature_sets = ["structured_only", "text_only", "structured_text"]
+    feature_sets = ["structured_data", "text_only", "structured_text"]
 
     for feature_set in feature_sets:
-        eval_geographic_split_test_set(
-            experiment_name=f"ECT-trunc-and-hp-{feature_set}-xgboost-no-lookbehind-filter"
-        )
+        eval_geographic_split_test_set(experiment_name=f"ECT-{feature_set}-xgboost")
