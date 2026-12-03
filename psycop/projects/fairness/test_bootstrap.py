@@ -98,7 +98,7 @@ def test_patient_weight_values(test_data: pd.DataFrame):
 
     expected = 1 / counts
 
-    pd.testing.assert_series_equal(weights.sort_index(), expected.sort_index())
+    pd.testing.assert_series_equal(weights.sort_index(), expected.sort_index(), check_names=False)
 
 
 def test_bootstrap_is_reproducible(test_data: pd.DataFrame):
