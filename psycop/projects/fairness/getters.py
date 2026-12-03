@@ -1,5 +1,3 @@
-from typing import Any
-
 import pandas as pd
 import polars as pl
 
@@ -10,8 +8,6 @@ from psycop.common.model_evaluation.utils import bin_continuous_data
 from psycop.common.model_training.training_output.dataclasses import (
     get_predictions_for_positive_rate,
 )
-from psycop.common.model_training_v2.config.baseline_registry import BaselineRegistry
-from psycop.common.model_training_v2.loggers.terminal_logger import TerminalLogger
 from psycop.common.model_training_v2.trainer.preprocessing.steps.geographical_split._geographical_split import (
     add_shak_to_region_mapping,
     load_shak_to_location_mapping,
