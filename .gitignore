@@ -213,3 +213,6 @@ mlartifacts/*
 .testmon*
 *.db
 func_code.py
+
+# MLflow artifacts
+/mlartifacts

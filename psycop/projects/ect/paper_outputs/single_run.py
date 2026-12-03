@@ -17,7 +17,6 @@ from psycop.common.global_utils.mlflow.mlflow_data_extraction import EvalFrame
 from psycop.common.model_evaluation.markdown.md_objects import (
     MarkdownArtifact,
     MarkdownFigure,
-    MarkdownTable,
     create_supplementary_from_markdown_artifacts,
 )
 from psycop.common.model_training_v2.config.baseline_registry import BaselineRegistry
@@ -31,8 +30,6 @@ from psycop.projects.ect.model_evaluation.auroc_by.roc_by_multiple_runs_model im
 from psycop.projects.ect.model_evaluation.feature_importance import (
     ect_feature_importance_table_facade,
 )
-from psycop.projects.ect.model_evaluation.performance_by_ppr.model import performance_by_ppr_model
-from psycop.projects.ect.model_evaluation.performance_by_ppr.view import performance_by_ppr_view
 from psycop.projects.ect.model_evaluation.single_run_main import single_run_main
 from psycop.projects.ect.model_evaluation.single_run_robustness import single_run_robustness
 from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
@@ -52,7 +49,6 @@ def _markdown_artifacts_facade(
     birthdays_df: pl.DataFrame,
     estimator_type: str,
     primary_pos_proportion: float,
-    pos_proportions: Sequence[float],
     lookahead_days: int,
     first_letter_index: int,
 ) -> Sequence[MarkdownArtifact]:
@@ -77,14 +73,6 @@ def _markdown_artifacts_facade(
     )
     robustness_figure.savefig(robustness_figure_output_path)
 
-    # Performance by PPR
-    performance_by_ppr_output_path = output_path / f"{outcome_label}_performance_by_ppr.csv"
-    performance_by_ppr_table = performance_by_ppr_view(
-        performance_by_ppr_model(eval_df=eval_frame, positive_rates=pos_proportions),
-        outcome_label=outcome_label,
-    )
-    performance_by_ppr_table.write_csv(performance_by_ppr_output_path)
-
     pos_rate_percent = f"{int(primary_pos_proportion * 100)}"
     artifacts = [
         MarkdownFigure(
@@ -98,23 +86,6 @@ def _markdown_artifacts_facade(
             file_path=robustness_figure_output_path,
             description="Robustness of the model across stratifications. Blue line is the area under the receiver operating characteristics curve. Grey bars represent the proportion of visits that are present in each group. Error bars are 95%-confidence intervals from 100-fold bootstrap.",
             relative_to_path=output_path,
-        ),
-        MarkdownTable.from_filepath(
-            title=f"Performance of {estimator_type} with {lookahead_days} days of lookahead by predicted positive rate (PPR). Numbers are inpatient stays with a minimum duration of 7 days.",
-            table_path=performance_by_ppr_output_path,
-            description=f"""**Predicted positive rate**: The proportion of contacts predicted positive by the model. Since the model outputs a predicted probability, this is a threshold set by us.
-**True prevalence**: The proportion of contacts that received treatment with ECT within the lookahead window.
-**PPV**: Positive predictive value.
-**NPV**: Negative predictive value.
-**FPR**: False positive rate.
-**FNR**: False negative rate.
-**TP**: True positives. Numbers are service contacts.
-**TN**: True negatives. Numbers are service contacts.
-**FP**: False positives. Numbers are service contacts.
-**FN**: False negatives. Numbers are service contacts.
-**% of all {outcome_label} captured**: Percentage of all patients who received {outcome_label}, who had at least one positive prediction.
-**Median days from first positive to {outcome_label}**: For all patients with at least one true positive prediction, the number of days from their first positive prediction to being labelled as {outcome_label}.
-            """,
         ),
     ]
 
@@ -148,8 +119,7 @@ def single_run_facade(
         birthdays_df=pl.from_pandas(birthdays()),
         output_path=output_path,
         estimator_type=estimator_type,
-        primary_pos_proportion=0.02,
-        pos_proportions=[0.01, 0.02, 0.03, 0.04],
+        primary_pos_proportion=0.075,
         lookahead_days=lookahead_days,
         first_letter_index=0,
     )

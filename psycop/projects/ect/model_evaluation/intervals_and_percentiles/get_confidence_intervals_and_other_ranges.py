@@ -5,15 +5,15 @@ from sklearn.metrics import recall_score, roc_auc_score
 
 from psycop.common.global_utils.mlflow.mlflow_data_extraction import MlflowClientWrapper
 from psycop.common.model_evaluation.binary.bootstrap_estimates import bootstrap_estimates
+from psycop.common.model_evaluation.binary.time.timedelta_data import (
+    get_time_from_first_true_positive_to_outcome_df,
+)
 from psycop.common.model_training.training_output.dataclasses import (
     get_predictions_for_positive_rate,
 )
 from psycop.common.model_training_v2.config.baseline_pipeline import train_baseline_model_from_cfg
 from psycop.projects.ect.feature_generation.cohort_definition.outcome_specification.combined import (
     add_first_ect_time_after_prediction_time,
-)
-from psycop.projects.ect.model_evaluation.performance_by_ppr.days_from_first_positive_to_event import (
-    get_time_from_first_positive_to_diagnosis_df,
 )
 from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
 
@@ -47,6 +47,7 @@ def get_training_performance_cis(
     """
     ci_results = []
     experiment_names = []
+    aurocs = []
 
     for experiment in experiments:
         path = f"{base_path}/{experiment}"
@@ -79,12 +80,16 @@ def get_training_performance_cis(
             input_2=y_hat_probs if metric.__name__ == "roc_auc_score" else y_pred,  # type: ignore,
         )["ci"]
 
+        auroc = roc_auc_score(y_true, y_hat_probs)  # type: ignore
+
         ci_results.append(boot_ci)
         experiment_names.append(experiment)
+        aurocs.append(auroc)
 
     ci_df = pd.DataFrame(
         {
             "experiment": experiment_names,
+            "auroc": aurocs,
             "ci_lower": [ci[0] for ci in ci_results],
             "ci_upper": [ci[1] for ci in ci_results],
         }
@@ -95,12 +100,12 @@ def get_training_performance_cis(
     return ci_df
 
 
-def get_median_time_from_first_positive_to_event(
+def get_median_time_from_true_positive_to_event(
     base_path: str,
     experiments: list[str],
     from_disk: bool = True,
-    positive_rate: float = 0.02,
-    file_name: str = "median_time_from_first_positive_to_event",
+    positive_rate: float = 0.075,
+    file_name: str = "median_time_from_true_positive_to_event",
 ) -> pd.DataFrame:
     """
     Function to calculate the median time from first positive to event occurrence.
@@ -148,9 +153,9 @@ def get_median_time_from_first_positive_to_event(
             }
         )
 
-        df = get_time_from_first_positive_to_diagnosis_df(input_df=df)  # type: ignore
-        median = df["days_from_pred_to_event"].agg("median")
-        quantile = df["days_from_pred_to_event"].quantile([0.25, 0.75])
+        df = get_time_from_first_true_positive_to_outcome_df(input_df=df)  # type: ignore
+        median = df["days_from_true_positive_to_event"].agg("median")
+        quantile = df["days_from_true_positive_to_event"].quantile([0.25, 0.75])
 
         experiment_names.append(experiment)
         medians.append(median)
@@ -159,9 +164,9 @@ def get_median_time_from_first_positive_to_event(
     median_df = pd.DataFrame(
         {
             "experiment": experiment_names,
-            "median_days_from_first_positive_to_event": medians,
-            "25th_percentile_days_from_first_positive_to_event": [q[0.25] for q in quantiles],  # type: ignore
-            "75th_percentile_days_from_first_positive_to_event": [q[0.75] for q in quantiles],  # type: ignore
+            "median_days_from_true_positive_to_event": medians,
+            "25th_percentile_days_from_true_positive_to_event": [q[0.25] for q in quantiles],  # type: ignore
+            "75th_percentile_days_from_true_positive_to_event": [q[0.75] for q in quantiles],  # type: ignore
         }
     )
 
@@ -171,84 +176,70 @@ def get_median_time_from_first_positive_to_event(
 
 
 if __name__ == "__main__":
-    median_df = get_median_time_from_first_positive_to_event(
-        base_path="E:/shared_resources/ect/eval_runs",
-        experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_geographic_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_geographic_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_geographic_test",
-        ],
-        positive_rate=0.02,
-        file_name="eval_on_geographic_test_median_time_from_first_positive_to_event",
-    )
-    print(median_df)
-
-    ci_df = get_training_performance_cis(
-        base_path="E:/shared_resources/ect/eval_runs",
-        experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_geographic_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_geographic_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_geographic_test",
-        ],
-        metric=roc_auc_score,  # type: ignore
-        positive_rate=0.02,
-        n_bootstrap_samples=1000,
-        ci=95,
-        file_name="eval_on_geographic_test_auroc_cis",
-    )
-    print(ci_df)
-
     ci_df = get_training_performance_cis(
         base_path="E:/shared_resources/ect/training",
         experiments=[
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter",
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter",
+            "ECT-structured_data-xgboost",
+            "ECT-text_only-xgboost",
+            "ECT-structured_text-xgboost",
         ],
         metric=roc_auc_score,  # type: ignore
-        positive_rate=0.02,
+        from_disk=False,
+        positive_rate=0.075,
         n_bootstrap_samples=1000,
         ci=95,
         file_name="training_cv_auroc_cis",
     )
     print(ci_df)
 
-    median_df = get_median_time_from_first_positive_to_event(
+    median_df = get_median_time_from_true_positive_to_event(
         base_path="E:/shared_resources/ect/eval_runs",
         experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
+            "ECT-structured_data-xgboost_best_run_evaluated_on_geographic_test",
+            "ECT-text_only-xgboost_best_run_evaluated_on_geographic_test",
+            "ECT-structured_text-xgboost_best_run_evaluated_on_geographic_test",
         ],
-        positive_rate=0.02,
-        file_name="eval_on_test_median_time_from_first_positive_to_event",
+        positive_rate=0.075,
+        file_name="eval_on_geographic_test_median_time_from_true_positive_to_event",
     )
     print(median_df)
 
     ci_df = get_training_performance_cis(
         base_path="E:/shared_resources/ect/eval_runs",
         experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
+            "ECT-structured_data-xgboost_best_run_evaluated_on_geographic_test",
+            "ECT-text_only-xgboost_best_run_evaluated_on_geographic_test",
+            "ECT-structured_text-xgboost_best_run_evaluated_on_geographic_test",
         ],
-        metric=recall_score,  # type: ignore
-        positive_rate=0.02,
+        metric=roc_auc_score,  # type: ignore
+        positive_rate=0.075,
         n_bootstrap_samples=1000,
         ci=95,
-        file_name="eval_on_test_sensitivity_cis",
+        file_name="eval_on_geographic_test_auroc_cis",
     )
     print(ci_df)
+
+    median_df = get_median_time_from_true_positive_to_event(
+        base_path="E:/shared_resources/ect/eval_runs",
+        experiments=[
+            "ECT-structured_data-xgboost_evaluated_on_test",
+            "ECT-text_only-xgboost_evaluated_on_test",
+            "ECT-structured_text-xgboost_evaluated_on_test",
+        ],
+        positive_rate=0.075,
+        file_name="eval_on_test_median_time_from_true_positive_to_event",
+    )
+    print(median_df)
 
     ci_df = get_training_performance_cis(
         base_path="E:/shared_resources/ect/eval_runs",
         experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
+            "ECT-structured_data-xgboost_evaluated_on_test",
+            "ECT-text_only-xgboost_evaluated_on_test",
+            "ECT-structured_text-xgboost_evaluated_on_test",
         ],
         metric=roc_auc_score,  # type: ignore
-        positive_rate=0.02,
+        positive_rate=0.075,
         n_bootstrap_samples=1000,
         ci=95,
         file_name="eval_on_test_auroc_cis",
@@ -258,27 +249,12 @@ if __name__ == "__main__":
     ci_df = get_training_performance_cis(
         base_path="E:/shared_resources/ect/eval_runs",
         experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
+            "ECT-structured_data-xgboost_evaluated_on_test",
+            "ECT-text_only-xgboost_evaluated_on_test",
+            "ECT-structured_text-xgboost_evaluated_on_test",
         ],
         metric=recall_score,  # type: ignore
-        positive_rate=0.02,
-        n_bootstrap_samples=1000,
-        ci=95,
-        file_name="eval_on_test_sensitivity_cis",
-    )
-    print(ci_df)
-
-    ci_df = get_training_performance_cis(
-        base_path="E:/shared_resources/ect/eval_runs",
-        experiments=[
-            "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-            "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter_best_run_evaluated_on_test",
-        ],
-        metric=recall_score,  # type: ignore
-        positive_rate=0.02,
+        positive_rate=0.075,
         n_bootstrap_samples=1000,
         ci=95,
         file_name="eval_on_test_sensitivity_cis",

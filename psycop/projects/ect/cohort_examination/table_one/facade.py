@@ -12,3 +12,11 @@ def table_one_facade(
     view = ect_table_one(model=model)
     view.to_excel(output_dir / "table_one.xlsx")
     view.to_csv(output_dir / "table_one.csv")
+
+
+if __name__ == "__main__":
+    experiment = "ECT-structured_text-xgboost"
+    cfg_path = f"E:/shared_resources/ect/eval_runs/{experiment}_evaluated_on_test/config.cfg"
+    cfg = PsycopConfig().from_disk(cfg_path)
+
+    table_one_facade(Path("E:/shared_resources/ect/eval_runs/tables"), cfg)

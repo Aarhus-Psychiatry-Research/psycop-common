@@ -97,20 +97,22 @@ if __name__ == "__main__":
     )
     MAIN_METRIC = "all_oof_BinaryAUROC"
 
-    structured_text_experiment = "ECT-trunc-and-hp-structured_text-xgboost-no-lookbehind-filter"
-    structured_text_experiment_path = f"E:/shared_resources/ect/eval_runs/{structured_text_experiment}_best_run_evaluated_on_geographic_test"
+    structured_text_experiment = "ECT-structured_text-xgboost"
+    structured_text_experiment_path = (
+        f"E:/shared_resources/ect/eval_runs/{structured_text_experiment}_evaluated_on_test"
+    )
     structured_text_df = read_eval_df_from_disk(structured_text_experiment_path)
 
     # read other dfs
-    structured_only_experiment = "ECT-trunc-and-hp-structured_only-xgboost-no-lookbehind-filter"
+    structured_only_experiment = "ECT-structured_data-xgboost"
     structured_only_experiment_path = (
-        f"E:/shared_resources/ect/eval_runs/{structured_only_experiment}_best_run_evaluated_on_test"
+        f"E:/shared_resources/ect/eval_runs/{structured_only_experiment}_evaluated_on_test"
     )
     structured_only_df = read_eval_df_from_disk(structured_only_experiment_path)
 
-    text_only_experiment = "ECT-trunc-and-hp-text_only-xgboost-no-lookbehind-filter"
+    text_only_experiment = "ECT-text_only-xgboost"
     text_only_experiment_path = (
-        f"E:/shared_resources/ect/eval_runs/{text_only_experiment}_best_run_evaluated_on_test"
+        f"E:/shared_resources/ect/eval_runs/{text_only_experiment}_evaluated_on_test"
     )
     text_only_df = read_eval_df_from_disk(text_only_experiment_path)
 
@@ -120,13 +122,11 @@ if __name__ == "__main__":
         "Structured + text": structured_text_df,
     }
 
-    feature_sets = ["structured_only", "text_only", "structured_text"]
+    feature_sets = ["structured_data", "text_only", "structured_text"]
 
     for feature_set_name in feature_sets:
-        experiment = f"ECT-trunc-and-hp-{feature_set_name}-xgboost-no-lookbehind-filter"
-        experiment_path = (
-            f"E:/shared_resources/ect/eval_runs/{experiment}_best_run_evaluated_on_test"
-        )
+        experiment = f"ECT-{feature_set_name}-xgboost"
+        experiment_path = f"E:/shared_resources/ect/eval_runs/{experiment}_evaluated_on_test"
         experiment_df = read_eval_df_from_disk(experiment_path)
 
         save_dir = Path(experiment_path + "/figures")
@@ -135,7 +135,7 @@ if __name__ == "__main__":
         figure = single_run_main(
             eval_df=experiment_df,
             group_auroc_experiments=ExperimentWithNames(feature_set_eval_dfs),
-            desired_positive_rate=0.02,
+            desired_positive_rate=0.075,
             outcome_label="ECT",
             first_letter_index=0,
         )
