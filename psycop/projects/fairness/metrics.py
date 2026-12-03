@@ -12,7 +12,7 @@ from fairlearn.metrics import (
     true_negative_rate,
     true_positive_rate,
 )
-from sklearn.metrics import precision_score, roc_auc_score, roc_curve
+from sklearn.metrics import roc_curve
 
 from psycop.common.cross_experiments.cross_project_catalogue import ModelCatalogue
 from psycop.common.model_evaluation.binary.utils import auroc_by_group
@@ -24,27 +24,6 @@ from psycop.projects.fairness.utils import (
     na_positive_metric,
     na_precision,
 )
-from psycop.projects.uti.model_evaluation.auroc.model import AUROC
-
-
-def by_patient(eval_df: pd.DataFrame) -> pd.DataFrame:
-    # eval_df.groupby(["model", "dw_ek_borger", "sex"])[["y_hat_prob", "age"]].mean().reset_index()
-    # eval_df.groupby(["model", "dw_ek_borger", "sex"])[["y", "y_hat"]].max().reset_index()
-
-    eval_df["hits"] = np.where((eval_df["y"] == 1) & (eval_df["y_hat"] == 1), 1, 0)
-    patient_df = (
-        eval_df.groupby(["model", "dw_ek_borger", "sex"], as_index=False)
-        .agg({"y_hat_prob": "mean", "age_group": "first", "y": "max", "hits": "max"})
-        .rename(columns={"hits": "y_hat"})
-    )
-
-    # patient_df["age_group"] = bin_continuous_data(
-    #         series=patient_df["age"],
-    #         bins=[0, 17, 25, 40, 55, 70],
-    #     )[0]
-    # patient_df["age_group"] = patient_df["age_group"].replace("0-17", "<18")
-
-    return patient_df
 
 
 def get_metrics(
@@ -107,7 +86,7 @@ def get_metrics(
 
     auroc_df = auroc_by_group(
         eval_df.rename(columns={"y_hat_prob": "y_hat_probs"}),
-        ["model", protected_attribute], # type: ignore
+        ["model", protected_attribute],  # type: ignore
         stratified=True,
     )  # type: ignore
 
@@ -139,7 +118,7 @@ def bootstrap_roc(
             eval_df,
             rng=rng,
             sampling_unit_col="dw_ek_borger",
-            # stratify_col=protected_attribute,
+            stratify_col=None,
             sample_weight=sample_weight,
         )
         for group in groups:
@@ -152,12 +131,21 @@ def bootstrap_roc(
             tpr_bootstrapped = np.interp(base_fpr, fpr_resampled, tpr_resampled)
             tpr_bootstrapped[0] = 0.0
 
-            results.append(pd.DataFrame({protected_attribute: group, "bootstrap_id": boot, "tpr": tpr_bootstrapped, "fpr": base_fpr, "auc": na_auroc(
-                    group_df["y"],
-                    group_df["y_hat_prob"],
-                    sample_weight=group_df["sample_weight"] if sample_weight else None,
-                )}
-            ))
+            results.append(
+                pd.DataFrame(
+                    {
+                        protected_attribute: group,
+                        "bootstrap_id": boot,
+                        "tpr": tpr_bootstrapped,
+                        "fpr": base_fpr,
+                        "auc": na_auroc(
+                            group_df["y"],
+                            group_df["y_hat_prob"],
+                            sample_weight=group_df["sample_weight"] if sample_weight else None,
+                        ),
+                    }
+                )
+            )
 
     for group in groups:
         group_df = eval_df[eval_df[protected_attribute] == group]
@@ -169,7 +157,7 @@ def bootstrap_roc(
 
         tpr_interp = np.interp(base_fpr, fpr, tpr)
         tpr_interp[0] = 0.0
-        
+
         auc = na_auroc(
             group_df["y"],
             group_df["y_hat_prob"],
@@ -177,23 +165,10 @@ def bootstrap_roc(
         )
 
         estimate.append(
-            pd.DataFrame(
-                {
-                    protected_attribute: group,
-                    "fpr": base_fpr,
-                    "tpr": tpr_interp,
-                }
-            )
+            pd.DataFrame({protected_attribute: group, "fpr": base_fpr, "tpr": tpr_interp})
         )
 
-        aucs.append(
-            pd.DataFrame(
-                {
-                    protected_attribute: [group],
-                    "auc": [auc],
-                }
-            )
-        )
+        aucs.append(pd.DataFrame({protected_attribute: [group], "auc": [auc]}))
 
     est = pd.concat(estimate)
     au = pd.concat(aucs)
@@ -236,7 +211,7 @@ def bootstrap_metrics(
             eval_df,
             rng=rng,
             sampling_unit_col="dw_ek_borger",
-            # stratify_col=protected_attribute,
+            stratify_col=None,
             sample_weight=sample_weight,
         )
         metric_frame = MetricFrame(
@@ -382,41 +357,56 @@ def bootstrap_metrics(
     ratio_results = pd.merge(results_df, overall_df, how="left", on=["variable"])
     ratio_results["ratio"] = np.log(ratio_results["value"]) - np.log(ratio_results["overall"])
 
-    ratio_missing = ratio_results.groupby([protected_attribute, "variable"])["ratio"].apply(lambda x: x.isna().mean()).reset_index().rename(columns={"ratio": "missing"})
+    ratio_missing = (
+        ratio_results.groupby([protected_attribute, "variable"])["ratio"]
+        .apply(lambda x: x.isna().mean())
+        .reset_index()
+        .rename(columns={"ratio": "missing"})
+    )
 
-    ratio_inf = ratio_results.groupby([protected_attribute, "variable"])["ratio"].apply(lambda x: np.isinf(x).mean()).reset_index().rename(columns={"ratio": "inf"})
+    ratio_inf = (
+        ratio_results.groupby([protected_attribute, "variable"])["ratio"]
+        .apply(lambda x: np.isinf(x).mean())
+        .reset_index()
+        .rename(columns={"ratio": "inf"})
+    )
 
-    ratio_results= ratio_results.loc[~np.isinf(ratio_results["ratio"])].groupby([protected_attribute, "variable"])["ratio"].quantile([0.025, 0.975]).unstack().rename(columns={0.025: "lower", 0.975: "upper"}).reset_index()
+    ratio_results = (
+        ratio_results.loc[~np.isinf(ratio_results["ratio"])]
+        .groupby([protected_attribute, "variable"])["ratio"]
+        .quantile([0.025, 0.975])
+        .unstack()
+        .rename(columns={0.025: "lower", 0.975: "upper"})
+        .reset_index()
+    )
 
-    estimates_overall = pd.concat([estimate_metrics.overall.reset_index(), estimate_auroc.overall.reset_index()]).rename(columns={"index": "variable", 0: "overall"})
+    estimates_overall = pd.concat(
+        [estimate_metrics.overall.reset_index(), estimate_auroc.overall.reset_index()]
+    ).rename(columns={"index": "variable", 0: "overall"})
     ratio_estimates = pd.merge(estimates_df, estimates_overall, how="left", on=["variable"])
     ratio_estimates["ratio"] = np.log(ratio_estimates["value"]) - np.log(ratio_estimates["overall"])
 
-    ratio_estimates = ratio_estimates.drop(columns=["value", "overall"]).rename(columns={"ratio": "value"})
-            
+    ratio_estimates = ratio_estimates.drop(columns=["value", "overall"]).rename(
+        columns={"ratio": "value"}
+    )
+
     ratio_estimates = pd.merge(ratio_results, ratio_estimates, on=[protected_attribute, "variable"])
-    
+
     ratio_estimates = pd.merge(ratio_estimates, ratio_missing, on=[protected_attribute, "variable"])
     ratio_estimates = pd.merge(ratio_estimates, ratio_inf, on=[protected_attribute, "variable"])
-
 
     return estimates, ratio_estimates
 
 
-def auroc_group_plot(
-    tprs: pd.DataFrame,
-    aucs: pd.DataFrame,
-    protected_attribute: str,
-    title: str = "Receiver operating characteristic curve",
-) -> pn.ggplot:
-
+def auroc_group_plot(tprs: pd.DataFrame, protected_attribute: str) -> pn.ggplot:
     p = (
-        pn.ggplot(tprs, pn.aes(x="fpr", y="tpr", color=protected_attribute)) # type: ignore
+        pn.ggplot(tprs, pn.aes(x="fpr", y="tpr", color=protected_attribute))  # type: ignore
         + pn.geom_ribbon(
-            pn.aes(ymin="tpr_lower", ymax="tpr_upper", fill=protected_attribute), alpha = 0.5 # type: ignore
-        ) # type: ignore
-        + pn.geom_line(size=0.8) # type: ignore
-        + pn.geom_abline(intercept=0, slope=1, linetype="dotted") # type: ignore
+            pn.aes(ymin="tpr_lower", ymax="tpr_upper", fill=protected_attribute),
+            alpha=0.5,  # type: ignore
+        )  # type: ignore
+        + pn.geom_line(size=0.8)  # type: ignore
+        + pn.geom_abline(intercept=0, slope=1, linetype="dotted")  # type: ignore
         + pn.labs(
             title="PLOT",
             x="1 - Specificity",
@@ -426,7 +416,7 @@ def auroc_group_plot(
         )
         + pn.xlim(0, 1)
         + pn.ylim(0, 1)
-        + pn.theme_minimal() # type: ignore
+        + pn.theme_minimal()  # type: ignore
         + pn.theme(
             axis_ticks=pn.element_blank(),
             panel_grid_minor=pn.element_blank(),
@@ -437,43 +427,37 @@ def auroc_group_plot(
             legend_title=pn.element_text(size=16),
             legend_text=pn.element_text(size=14),
             dpi=300,
-        ) # type: ignore
+        )  # type: ignore
     ).save("test.png")
 
     return p
 
 
 if __name__ == "__main__":
-    eval_df = get_eval_dfs(
-        ModelCatalogue(projects=["CVD", "FAI", "Restraint", "SCZ_BP", "T2D"])
-    )
+    eval_df = get_eval_dfs(ModelCatalogue(projects=["CVD", "FAI", "Restraint", "SCZ_BP", "T2D"]))
 
     protected_attribute = "age_group"
 
-    # tprs = []
-    # aucs = []
-    # for model in eval_df.model.unique():
-    #         tpr, auc = bootstrap_roc(
-    #                 eval_df[eval_df["model"] == model],
-    #                 protected_attribute=protected_attribute,
-    #                 n_bootstrap=1000,
-    #                 rng=np.random.default_rng(42),
-    #                 sample_weight=True,
-    #             )
-    #         tprs.append(tpr.assign(model=model))
-    #         aucs.append(auc.assign(model=model))
-    
-    # df_tprs = pd.concat(tprs)
-    # df_aucs = pd.concat(aucs)
+    tprs = []
+    aucs = []
+    for model in eval_df.model.unique():
+        tpr, auc = bootstrap_roc(
+            eval_df[eval_df["model"] == model],
+            protected_attribute=protected_attribute,
+            n_bootstrap=1000,
+            rng=np.random.default_rng(42),
+            sample_weight=True,
+        )
+        tprs.append(tpr.assign(model=model))
+        aucs.append(auc.assign(model=model))
 
-    # df_tprs.to_csv(f"df_tprs_{protected_attribute}_1000_weight.csv")
-    # df_aucs.to_csv(f"df_aucs_{protected_attribute}_1000_weight.csv")
-    
+    df_tprs = pd.concat(tprs)
+    df_aucs = pd.concat(aucs)
 
+    df_tprs.to_csv(f"df_tprs_{protected_attribute}_1000_weight.csv")
+    df_aucs.to_csv(f"df_aucs_{protected_attribute}_1000_weight.csv")
 
-    # auroc_group_plot(results, protected_attribute="sex", title="CVD AUROC by sex").save(
-    #     "auroc_by_sex.png", dpi=300
-    # )
+    auroc_group_plot(df_tprs, protected_attribute="sex").save("auroc_by_sex.png", dpi=300)
 
     metrics = {
         "Positive predictive value": na_precision,
@@ -490,40 +474,24 @@ if __name__ == "__main__":
     by_groups = []
     ratios = []
     for model in eval_df.model.unique():
-        by_group, ratio = bootstrap_metrics(eval_df[eval_df["model"] == model], metrics=metrics, protected_attribute=protected_attribute, n_bootstrap=1000, rng=np.random.default_rng(42), sample_weight=True)
+        by_group, ratio = bootstrap_metrics(
+            eval_df[eval_df["model"] == model],
+            metrics=metrics,
+            protected_attribute=protected_attribute,
+            n_bootstrap=1000,
+            rng=np.random.default_rng(42),
+            sample_weight=True,
+        )
         by_groups.append(by_group.assign(model=model))
         ratios.append(ratio.assign(model=model))
 
     by_group_boot = pd.concat(by_groups)
     ratio_boot = pd.concat(ratios)
 
-    by_group_boot["cohort_n"] = by_group_boot.groupby(["model", "variable"])["Count"].transform("sum")
+    by_group_boot["cohort_n"] = by_group_boot.groupby(["model", "variable"])["Count"].transform(
+        "sum"
+    )
     by_group_boot["proportion"] = by_group_boot["Count"] / by_group_boot["cohort_n"]
 
     by_group_boot.to_csv(f"df_metrics_{protected_attribute}_1000_weight.csv")
     ratio_boot.to_csv(f"df_ratios_{protected_attribute}_1000_weight.csv")
-
-
-
-# eval_df.groupby(["model", protected_attribute]).apply(
-#    lambda g: np.average(g["y"] == 1, weights=g["sample_weight"])
-# ).reset_index(name="prevalence")
-
-# counts = (
-#     eval_df.groupby(["model", "dw_ek_borger"])
-#       .size()
-#       .reset_index(name="n_observations")
-# )
-
-# result = (
-#     counts.groupby("model")["n_observations"]
-#     .agg(
-#         mean="mean",
-#         std="std",
-#         median="median",
-#         q25=lambda x: x.quantile(0.25),
-#         q75=lambda x: x.quantile(0.75),
-#         n="count"
-#     )
-#     .reset_index()
-# )

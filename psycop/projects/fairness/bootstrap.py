@@ -5,14 +5,14 @@ import pandas as pd
 def cluster_bootstrap(
     df: pd.DataFrame,
     rng: np.random.Generator,
-    sampling_unit_col: str | list[str] = "dw_ek_borger",
+    sampling_unit_col: str = "dw_ek_borger",
     stratify_col: str | list[str] | None = None,
     sample_weight: bool = False,
 ) -> pd.DataFrame:
     if stratify_col is not None:
-        cluster_df = df[[sampling_unit_col, stratify_col]].drop_duplicates()
+        cluster_df = df[[sampling_unit_col, stratify_col]].drop_duplicates()  # type: ignore
     else:
-        cluster_df = df[[sampling_unit_col]].drop_duplicates()
+        cluster_df = df[[sampling_unit_col]].drop_duplicates()  # type: ignore
 
     if stratify_col is not None:
         sampled_ids = []
