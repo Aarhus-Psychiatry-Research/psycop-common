@@ -33,7 +33,7 @@ def load_and_merge_feature_sets(base_path: str | Path, new_name: str) -> pd.Data
 
 if __name__ == "__main__":
     FEATURE_SET_DIR = Path(
-        "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/full_feature_set_with_sentence_transformers_and_tfidf_750"
+        "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750_no_washout"
     )
 
-    merged = load_and_merge_feature_sets(FEATURE_SET_DIR, "full_feature_set")
+    merged = load_and_merge_feature_sets(FEATURE_SET_DIR, "2026_full_feature_set")
