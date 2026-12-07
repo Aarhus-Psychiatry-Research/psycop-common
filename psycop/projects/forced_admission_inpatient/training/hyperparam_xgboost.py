@@ -17,7 +17,6 @@ def hyperparameter_search_feature_types(
     feature_type: str,
     feature_set_name: str = "2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet",
 ):
-    "Run hyperparameter search for different feature types (structured, text, or both) based on the provided configuration."
     cfg.mut("logger.*.mlflow.experiment_name", f"{run_name}")
 
     cfg.mut(
@@ -65,6 +64,65 @@ def hyperparameter_search_feature_types(
     )
 
 
+def hyperparameter_search_different_lookaheads(
+    cfg: PsycopConfig,
+    run_name: str,
+    lookahead: int = 365,
+    feature_set_name: str = "2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet",
+):
+    cfg.mut("logger.*.mlflow.experiment_name", f"{run_name}")
+
+    cfg.mut(
+        "logger.*.disk_logger.run_path",
+        f"E:/shared_resources/forced_admissions_inpatient/model_training/{run_name}",
+    )
+
+    cfg.mut(
+        "trainer.training_data.paths",
+        [f"E:/shared_resources/forced_admissions_inpatient/flattened_datasets/{feature_set_name}"],
+    )
+
+    cfg.mut("trainer.preprocessing_pipeline.*.outcome_selector.keep_matching", f".+{lookahead}.+")
+
+    OptunaHyperParameterOptimization().from_cfg(
+        cfg,
+        study_name=cfg.retrieve("logger.*.mlflow.experiment_name") + "_",
+        n_trials=300,
+        n_jobs=5,
+        direction="maximize",
+        catch=(Exception,),
+        custom_populate_registry_fn=None,
+    )
+
+
+def hyperparameter_search_different_feature_sets(
+    cfg: PsycopConfig,
+    run_name: str,
+    feature_set_name: str = "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet",
+):
+    cfg.mut("logger.*.mlflow.experiment_name", f"{run_name}")
+
+    cfg.mut(
+        "logger.*.disk_logger.run_path",
+        f"E:/shared_resources/forced_admissions_inpatient/model_training/{run_name}",
+    )
+
+    cfg.mut(
+        "trainer.training_data.paths",
+        [f"E:/shared_resources/forced_admissions_inpatient/flattened_datasets/{feature_set_name}"],
+    )
+
+    OptunaHyperParameterOptimization().from_cfg(
+        cfg,
+        study_name=cfg.retrieve("logger.*.mlflow.experiment_name") + "_",
+        n_trials=300,
+        n_jobs=5,
+        direction="maximize",
+        catch=(Exception,),
+        custom_populate_registry_fn=None,
+    )
+
+
 if __name__ == "__main__":
     populate_baseline_registry()
     populate_with_fai_registry()
@@ -79,3 +137,34 @@ if __name__ == "__main__":
             run_name=run_name,
             feature_type=feature_set,
         )
+
+    lookaheads = [90, 365]
+
+    for lookahead in lookaheads:
+        run_name = f"involuntary_adm_all_features_{lookahead}_lookahead"
+
+        hyperparameter_search_different_lookaheads(
+            PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_xgboost.cfg"),
+            run_name=run_name,
+            lookahead=lookahead,
+        )
+
+    run_name = "involuntary_adm_limited_features"
+    feature_set_name = (
+        "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet"
+    )
+
+    hyperparameter_search_different_feature_sets(
+        PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_xgboost.cfg"),
+        run_name=run_name,
+        feature_set_name=feature_set_name,
+    )
+
+    run_name = "involuntary_adm_no_exclusion"
+    feature_set_name = "2026_full_feature_set_with_sentence_transformers_and_tfidf_750_no_washout/2026_full_feature_set_no_washout.parquet"
+
+    hyperparameter_search_different_feature_sets(
+        PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_xgboost.cfg"),
+        run_name=run_name,
+        feature_set_name=feature_set_name,
+    )
