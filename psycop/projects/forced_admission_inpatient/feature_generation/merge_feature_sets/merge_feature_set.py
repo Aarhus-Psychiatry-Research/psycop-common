@@ -37,3 +37,21 @@ if __name__ == "__main__":
     )
 
     merged = load_and_merge_feature_sets(FEATURE_SET_DIR, "2026_full_feature_set")
+
+    LIMITED_FEATURE_SET_DIR = Path(
+        "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_limited_features_set_demographics_diagnoses"
+    )
+
+    limited_merged = load_and_merge_feature_sets(
+        LIMITED_FEATURE_SET_DIR, "2026_limited_feature_set"
+    )
+
+    NO_WASHOUT_FEATURE_SET_DIR = Path(
+        "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750_no_washout"
+    )
+
+    no_washout_merged = load_and_merge_feature_sets(
+        NO_WASHOUT_FEATURE_SET_DIR, "2026_full_feature_set_no_washout"
+    )
+
+    print("Done merging feature sets!")
