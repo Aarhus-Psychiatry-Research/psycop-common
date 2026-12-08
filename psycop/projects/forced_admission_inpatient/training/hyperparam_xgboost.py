@@ -77,6 +77,9 @@ def hyperparameter_search_different_lookaheads(
         f"E:/shared_resources/forced_admissions_inpatient/model_training/{run_name}",
     )
 
+    cfg.mut("trainer.outcome_col_name",
+            f"outc_forced_admissions_within_{lookahead}_days_maximum_fallback_0_dichotomous",)
+
     cfg.mut(
         "trainer.training_data.paths",
         [f"E:/shared_resources/forced_admissions_inpatient/flattened_datasets/{feature_set_name}"],
@@ -127,21 +130,21 @@ if __name__ == "__main__":
     populate_baseline_registry()
     populate_with_fai_registry()
 
-    feature_sets = ["structured", "sent", "tfidf", "all"]
+    # feature_sets = ["structured", "sent", "tfidf", "all"]
 
-    for feature_set in feature_sets:
-        run_name = f"involuntary_adm_{feature_set}_features"
+    # for feature_set in feature_sets:
+    #     run_name = f"inv_adm_{feature_set}_features"
 
-        hyperparameter_search_feature_types(
-            PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_xgboost.cfg"),
-            run_name=run_name,
-            feature_type=feature_set,
-        )
+    #     hyperparameter_search_feature_types(
+    #         PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_xgboost.cfg"),
+    #         run_name=run_name,
+    #         feature_type=feature_set,
+    #     )
 
     lookaheads = [90, 365]
 
     for lookahead in lookaheads:
-        run_name = f"involuntary_adm_all_features_{lookahead}_lookahead"
+        run_name = f"inv_adm_{lookahead}_lookahead_all_features"
 
         hyperparameter_search_different_lookaheads(
             PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_xgboost.cfg"),
@@ -149,7 +152,7 @@ if __name__ == "__main__":
             lookahead=lookahead,
         )
 
-    run_name = "involuntary_adm_limited_features"
+    run_name = "inv_adm_lim_features"
     feature_set_name = (
         "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet"
     )
@@ -160,7 +163,7 @@ if __name__ == "__main__":
         feature_set_name=feature_set_name,
     )
 
-    run_name = "involuntary_adm_no_exclusion"
+    run_name = "inv_adm_no_washout"
     feature_set_name = "2026_full_feature_set_with_sentence_transformers_and_tfidf_750_no_washout/2026_full_feature_set_no_washout.parquet"
 
     hyperparameter_search_different_feature_sets(
