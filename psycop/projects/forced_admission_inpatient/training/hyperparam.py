@@ -104,7 +104,8 @@ def hyperparameter_search_different_feature_sets(
     cfg: PsycopConfig,
     run_name: str,
     feature_set_name: str = "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet",
-):
+    additional_cfg_mutations: list[tuple] | None = None,
+):  # type: ignore
     cfg.mut("logger.*.mlflow.experiment_name", f"{run_name}")
 
     cfg.mut(
@@ -116,6 +117,15 @@ def hyperparameter_search_different_feature_sets(
         "trainer.training_data.paths",
         [f"E:/shared_resources/forced_admissions_inpatient/flattened_datasets/{feature_set_name}"],
     )
+
+    if additional_cfg_mutations:
+        for operation, configuration, *value in additional_cfg_mutations:
+            if operation == "mut":
+                cfg.mut(configuration, value[0])
+            elif operation == "rem":
+                cfg.rem(configuration)
+            else:
+                raise ValueError(f"Unknown configuration operation: {operation}")
 
     OptunaHyperParameterOptimization().from_cfg(
         cfg,
@@ -132,44 +142,108 @@ if __name__ == "__main__":
     populate_baseline_registry()
     populate_with_fai_registry()
 
+    # ----- XGBOOST -----
+    # Feature sets
+    xgboost_cfg = "hyperparam_cfg_xgboost.cfg"
+
     feature_sets = ["structured", "sent", "tfidf", "all"]
 
     for feature_set in feature_sets:
         run_name = f"inv_adm_{feature_set}_features"
 
         hyperparameter_search_feature_types(
-            PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_log_reg.cfg"),
+            PsycopConfig().from_disk(Path(__file__).parent / xgboost_cfg),
             run_name=run_name,
             feature_type=feature_set,
         )
 
+    # Lookaheads
     lookaheads = [90, 365]
 
     for lookahead in lookaheads:
         run_name = f"inv_adm_{lookahead}_lookahead_all_features"
 
         hyperparameter_search_different_lookaheads(
-            PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_log_reg.cfg"),
+            PsycopConfig().from_disk(Path(__file__).parent / xgboost_cfg),
             run_name=run_name,
             lookahead=lookahead,
         )
 
-    run_name = "inv_adm_lim_features"
-    feature_set_name = (
-        "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet"
-    )
-
-    hyperparameter_search_different_feature_sets(
-        PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_log_reg.cfg"),
-        run_name=run_name,
-        feature_set_name=feature_set_name,
-    )
-
+    # No washout
     run_name = "inv_adm_no_washout"
     feature_set_name = "2026_full_feature_set_with_sentence_transformers_and_tfidf_750_no_washout/2026_full_feature_set_no_washout.parquet"
 
     hyperparameter_search_different_feature_sets(
-        PsycopConfig().from_disk(Path(__file__).parent / "hyperparam_cfg_log_reg.cfg"),
+        PsycopConfig().from_disk(Path(__file__).parent / xgboost_cfg),
         run_name=run_name,
         feature_set_name=feature_set_name,
+    )
+
+    # Limited feature set
+    run_name = "inv_adm_limited_diag_features"
+    feature_set_name = (
+        "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet"
+    )
+    additional_cfg_mut = [
+        ("rem", "trainer.preprocessing_pipeline.*.lookbehind_combination_suggester")
+    ]
+
+    hyperparameter_search_different_feature_sets(
+        PsycopConfig().from_disk(Path(__file__).parent / xgboost_cfg),
+        run_name=run_name,
+        feature_set_name=feature_set_name,
+        additional_cfg_mutations=additional_cfg_mut,
+    )
+
+    # ----- XGBOOST -----
+    # Feature sets
+    log_reg_cfg = "hyperparam_cfg_log_reg.cfg"
+
+    feature_sets = ["structured", "sent", "tfidf", "all"]
+
+    for feature_set in feature_sets:
+        run_name = f"inv_adm_log_reg_{feature_set}_features"
+
+        hyperparameter_search_feature_types(
+            PsycopConfig().from_disk(Path(__file__).parent / log_reg_cfg),
+            run_name=run_name,
+            feature_type=feature_set,
+        )
+
+    # Lookaheads
+    lookaheads = [90, 365]
+
+    for lookahead in lookaheads:
+        run_name = f"inv_adm_log_reg_{lookahead}_lookahead_all_features"
+
+        hyperparameter_search_different_lookaheads(
+            PsycopConfig().from_disk(Path(__file__).parent / log_reg_cfg),
+            run_name=run_name,
+            lookahead=lookahead,
+        )
+
+    # No washout
+    run_name = "inv_adm_log_reg_no_washout"
+    feature_set_name = "2026_full_feature_set_with_sentence_transformers_and_tfidf_750_no_washout/2026_full_feature_set_no_washout.parquet"
+
+    hyperparameter_search_different_feature_sets(
+        PsycopConfig().from_disk(Path(__file__).parent / log_reg_cfg),
+        run_name=run_name,
+        feature_set_name=feature_set_name,
+    )
+
+    # Limited feature set
+    run_name = "inv_adm_log_reg_limited_diag_features"
+    feature_set_name = (
+        "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet"
+    )
+    additional_cfg_mut = [
+        ("rem", "trainer.preprocessing_pipeline.*.lookbehind_combination_suggester")
+    ]
+
+    hyperparameter_search_different_feature_sets(
+        PsycopConfig().from_disk(Path(__file__).parent / log_reg_cfg),
+        run_name=run_name,
+        feature_set_name=feature_set_name,
+        additional_cfg_mutations=additional_cfg_mut,
     )
