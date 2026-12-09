@@ -104,8 +104,8 @@ def hyperparameter_search_different_feature_sets(
     cfg: PsycopConfig,
     run_name: str,
     feature_set_name: str = "2026_limited_features_set_demographics_diagnoses/2026_limited_feature_set.parquet",
-    additional_cfg_mutations: list[tuple] | None = None,
-):  # type: ignore
+    additional_cfg_mutations: list[tuple] | None = None,  # type: ignore
+):
     cfg.mut("logger.*.mlflow.experiment_name", f"{run_name}")
 
     cfg.mut(
