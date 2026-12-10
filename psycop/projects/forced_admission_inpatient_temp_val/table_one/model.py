@@ -1,6 +1,7 @@
 import pathlib
 from dataclasses import dataclass
 from tempfile import mkdtemp
+from typing import Any
 
 import polars as pl
 
@@ -46,9 +47,7 @@ def _load_with_dataset_label(
 
 
 def _load_raw_with_dataset_label(
-    data_path: str,
-    dataset_name: str | None = None,
-    value_mapping: dict[str, str] | None = None,
+    data_path: str, dataset_name: str | None = None, value_mapping: dict[str, str] | None = None
 ) -> pl.DataFrame:
     """Load raw data (NO preprocessing).
 
@@ -79,7 +78,7 @@ def _clean_pipeline(pipeline: BaselinePreprocessingPipeline) -> BaselinePreproce
 
 
 def _load_preprocessed_splits(
-    cfg, train_path: str, val_path: str, test_path: str | None = None
+    cfg: Any, train_path: str, val_path: str, test_path: str | None = None
 ) -> list[pl.DataFrame]:
     """Resolve pipelines from config and load train/val(/test) with preprocessing applied.
 
@@ -143,9 +142,9 @@ def table_one_model(
     else:
         # Training file already carries the train/test split in its "dataset" column
         frames = [
-        _load_raw_with_dataset_label(train_path, dataset_name="train_val"),
-        _load_raw_with_dataset_label(val_path, dataset_name="temp_val"),
-    ]
+            _load_raw_with_dataset_label(train_path, dataset_name="train_val"),
+            _load_raw_with_dataset_label(val_path, dataset_name="temp_val"),
+        ]
         if test_path is not None:
             frames.append(_load_raw_with_dataset_label(test_path, dataset_name="test"))
 
