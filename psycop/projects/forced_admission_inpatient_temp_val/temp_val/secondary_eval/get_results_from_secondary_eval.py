@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sys
+from typing import Any
 
 import polars as pl
 
@@ -33,7 +34,7 @@ RUN_NAME_PATTERN = re.compile(
 )
 
 
-def parse_run_name(run_name: str) -> dict | None:
+def parse_run_name(run_name: str) -> dict[str, str] | None:
     match = RUN_NAME_PATTERN.match(run_name)
     if not match:
         return None
@@ -46,7 +47,7 @@ def parse_run_name(run_name: str) -> dict | None:
 
 
 def extract_results() -> pl.DataFrame:
-    all_rows: list[dict] = []
+    all_rows: list[dict[str, Any]] = []
     unmatched_runs: list[str] = []
     missing_metric_runs: list[str] = []
     seen_metric_names: set[str] = set()
