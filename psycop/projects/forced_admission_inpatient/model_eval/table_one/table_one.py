@@ -36,7 +36,7 @@ flattened_combined = pl.concat([model_train_df, val_dataset], how="vertical").re
 )
 
 # %%
-pred_times_to_keep = pl.from_pandas(forced_admissions_inpatient(timestamps_only=True))
+pred_times_to_keep = flattened_combined
 
 
 # %%
@@ -172,7 +172,7 @@ combined = pd.concat([visit_table_one, patient_table_one])
 
 get_best_eval_pipeline().paper_outputs.paths.tables.mkdir(parents=True, exist_ok=True)
 combined.to_csv(
-    get_best_eval_pipeline().paper_outputs.paths.tables / "descriptive_stats_table_check_up.csv"
+    get_best_eval_pipeline().paper_outputs.paths.tables / "descriptive_stats_table_no_sql_merge.csv"
 )
 
 # %%
