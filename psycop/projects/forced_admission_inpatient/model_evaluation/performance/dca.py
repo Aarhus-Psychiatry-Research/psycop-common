@@ -94,8 +94,8 @@ def plot_decision_curve(dca: dict, save_dir: Path):  # type: ignore
 
 
 if __name__ == "__main__":
-    experiment = "ia_outpatient_all_features_training"
-    experiment_path = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
+    experiment = "inv_adm_all_features"
+    experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
     eval_df = read_eval_df_from_disk(experiment_path)
 
     eval_df = eval_df.with_columns(

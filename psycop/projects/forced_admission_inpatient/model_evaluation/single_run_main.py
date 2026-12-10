@@ -78,21 +78,22 @@ if __name__ == "__main__":
     )
     MAIN_METRIC = "all_oof_BinaryAUROC"
 
-    structured_text_experiment = "ia_outpatient_all_features_training"
-    structured_text_experiment_path = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{structured_text_experiment}_best_run_evaluated_on_test"
-    structured_text_df = read_eval_df_from_disk(structured_text_experiment_path)
+    name = "XGBoost - All predictors"
+    experiment = "inv_adm_all_features"
+    experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
+    eval_df = read_eval_df_from_disk(experiment_path)
 
-    feature_set_eval_dfs = {"Structured + text": structured_text_df}
+    feature_set_eval_dfs = {f"{name}": eval_df}
 
-    save_dir = Path(structured_text_experiment_path + "/figures")
+    save_dir = Path(experiment_path + "/figures")
     save_dir.mkdir(parents=True, exist_ok=True)
 
     figure = single_run_main(
-        eval_df=structured_text_df,
+        eval_df=eval_df,
         group_auroc_experiments=ExperimentWithNames(feature_set_eval_dfs),
-        desired_positive_rate=0.02,
+        desired_positive_rate=0.05,
         outcome_label="Involuntary admissions",
         first_letter_index=0,
     )
 
-    figure.savefig(save_dir / "fao_main_plot.png")
+    figure.savefig(save_dir / "main_performance_plot.png")

@@ -191,7 +191,7 @@ def fa_outpatient_output_performance_by_ppr(
 
 
 if __name__ == "__main__":
-    experiment_name = "inv_adm_all_features"
+    experiment_name = "inv_adm_log_reg_all_features"
     eval_dir = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment_name}_best_run_evaluated_on_test"
     flattend_df_dir = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
     outcome_timestamp_col_name = "timestamp_outcome__within_180_days_earliest_fallback_nan"

@@ -22,7 +22,7 @@ def load_vocab(path: Path) -> pl.DataFrame:
     return vocab
 
 
-def fa_outpatient_parse_static_feature(full_string: str) -> str:
+def fa_inpatient_parse_static_feature(full_string: str) -> str:
     """Takes a static feature name and returns a human readable version of it."""
     feature_name = full_string.replace("pred_pred_", "")
 
@@ -35,7 +35,7 @@ def fa_outpatient_parse_static_feature(full_string: str) -> str:
     return feature_capitalised
 
 
-def fa_outpatient_parse_temporal_feature(full_string: str) -> str:
+def fa_inpatient_parse_temporal_feature(full_string: str) -> str:
     feature_name = re.findall(r"pred_(?:pred_)?(.*)?_within", full_string)[0]
     if "_" in feature_name:
         words = feature_name.split("_")
@@ -70,15 +70,15 @@ def fa_outpatient_parse_temporal_feature(full_string: str) -> str:
     return output_string
 
 
-def fa_outpatient_feature_name_to_readable(full_string: str) -> str:
+def fa_inpatient_feature_name_to_readable(full_string: str) -> str:
     if "within" not in full_string:
-        output_string = fa_outpatient_parse_static_feature(full_string)
+        output_string = fa_inpatient_parse_static_feature(full_string)
     else:
-        output_string = fa_outpatient_parse_temporal_feature(full_string=full_string)
+        output_string = fa_inpatient_parse_temporal_feature(full_string=full_string)
     return output_string
 
 
-def fa_outpatient_generate_feature_importance_table(
+def fa_inpatient_generate_feature_importance_table(
     pipeline: Pipeline, clf_model_name: str = "classifier"
 ) -> pd.DataFrame:
     # Get feature importance scores
@@ -96,7 +96,7 @@ def fa_outpatient_generate_feature_importance_table(
 
     # Get the top 100 features by gain
     top_100_features = feature_table.head(100).with_columns(
-        pl.col("Feature Name").apply(lambda x: fa_outpatient_feature_name_to_readable(x))
+        pl.col("Feature Name").apply(lambda x: fa_inpatient_feature_name_to_readable(x))
     )
 
     pd_df = top_100_features.to_pandas()
@@ -107,8 +107,8 @@ def fa_outpatient_generate_feature_importance_table(
     return pd_df
 
 
-def fa_outpatient_feature_importance_table_facade(pipeline: Pipeline, output_dir: Path) -> None:
-    feat_imp = fa_outpatient_generate_feature_importance_table(
+def fa_inpatient_feature_importance_table_facade(pipeline: Pipeline, output_dir: Path) -> None:
+    feat_imp = fa_inpatient_generate_feature_importance_table(
         pipeline=pipeline, clf_model_name="classifier"
     )
     pl.Config.set_tbl_rows(100)
@@ -116,10 +116,10 @@ def fa_outpatient_feature_importance_table_facade(pipeline: Pipeline, output_dir
 
 
 if __name__ == "__main__":
-    experiment_name = "ia_outpatient_all_features_training"
-    eval_dir = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{experiment_name}_best_run_evaluated_on_test"
+    experiment_name = "inv_adm_all_features"
+    eval_dir = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment_name}_second_best_run_evaluated_on_test"
     pipeline = joblib.load(Path(eval_dir) / "sklearn_pipe.pkl")
 
-    feat_imp = fa_outpatient_feature_importance_table_facade(
+    feat_imp = fa_inpatient_feature_importance_table_facade(
         pipeline=pipeline, output_dir=Path(f"{eval_dir}/tables")
     )

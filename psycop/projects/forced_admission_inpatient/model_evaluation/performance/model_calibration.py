@@ -98,9 +98,9 @@ def calibration_plot(eval_df: pd.DataFrame, save_dir: Path):
 
 
 if __name__ == "__main__":
-    best_pos_rate = 0.02
-    experiment = "ia_outpatient_all_features_training"
-    experiment_path = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
+    best_pos_rate = 0.05
+    experiment = "inv_adm_all_features"
+    experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
     eval_df = read_eval_df_from_disk(experiment_path)
 
     eval_df = eval_df.with_columns(
