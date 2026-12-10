@@ -55,7 +55,9 @@ def extract_results() -> pl.DataFrame:
         experiment_name = EXPERIMENT_NAME_TEMPLATE.format(analysis_name=analysis_name)
 
         try:
-            metrics_frame = MlflowClientWrapper().get_all_metrics_for_experiment(experiment_name=experiment_name)
+            metrics_frame = MlflowClientWrapper().get_all_metrics_for_experiment(
+                experiment_name=experiment_name
+            )
         except Exception as e:  # experiment missing, no runs, etc.
             print(f"[warn] Could not load experiment '{experiment_name}': {e}", file=sys.stderr)
             continue
@@ -111,7 +113,7 @@ if __name__ == "__main__":
 
     print(df)
 
-    df=df.to_pandas()
+    df = df.to_pandas()
     df.to_csv(SAVE_PATH_CSV, index=False)
     df.to_excel(SAVE_PATH_XLSX, index=False)
     print(f"\nSaved table to {SAVE_PATH_CSV} and {SAVE_PATH_XLSX}")

@@ -14,7 +14,7 @@ from psycop.common.model_training_v2.config.config_utils import PsycopConfig
 ANALYSIS_NAME = "static_per_year"
 
 # First and last evaluation year (two digits).
-FIRST_EVAL_YEAR = 21 #The temp val dataset is generated with MIN_DATE = 2021-06-01
+FIRST_EVAL_YEAR = 21  # The temp val dataset is generated with MIN_DATE = 2021-06-01
 LAST_EVAL_YEAR = 24
 
 # The final year is truncated so the 180-day outcome lookahead stays inside
@@ -36,10 +36,7 @@ def evaluation_interval_for_year(eval_year: int) -> tuple[str, str]:
 
 
 def eval_on_year(
-    model: str,
-    cfg: PsycopConfig,
-    eval_year: int,
-    evaluation_interval: tuple[str, str],
+    model: str, cfg: PsycopConfig, eval_year: int, evaluation_interval: tuple[str, str]
 ) -> float | None:
     """Run the primary setup, with validation restricted to `evaluation_interval`."""
     experiment_name = f"inv_admission_temp_val_{model}_{ANALYSIS_NAME}_20{eval_year:02d}"

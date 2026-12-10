@@ -4,9 +4,6 @@
 #################
 import polars as pl
 
-from psycop.projects.forced_admission_inpatient.feature_generation.modules.loaders.load_forced_admissions_dfs_with_prediction_times_and_outcome import (
-    forced_admissions_inpatient,
-)
 from psycop.projects.forced_admission_inpatient.model_eval.selected_runs import (
     get_best_eval_pipeline,
 )

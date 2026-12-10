@@ -7,7 +7,8 @@ from psycop.common.global_utils.mlflow.mlflow_data_extraction import (
 from psycop.projects.forced_admission_inpatient_temp_val.table_one.model import table_one_model
 from psycop.projects.forced_admission_inpatient_temp_val.table_one.view import fa_temp_val_table_one
 
-ORIGINAL_TEST_PATH = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/full_feature_set_with_sentence_transformers_and_tfidf_750/test.parquet" 
+ORIGINAL_TEST_PATH = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/full_feature_set_with_sentence_transformers_and_tfidf_750/test.parquet"
+
 
 def table_one_facade(
     output_dir: Path,
