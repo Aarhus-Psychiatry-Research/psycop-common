@@ -96,7 +96,7 @@ def eval_stratified_split(
 
     # Python dicts are ordered, but we remove the timestamp column before generating predictions.
     # To filter based on timestamp, we need to add the filter before temporal columns are removed.
-    
+
     # Handle training set setup
     cfg = (
         cfg.add("trainer.training_outcome_col_name", outcome_col_name)
