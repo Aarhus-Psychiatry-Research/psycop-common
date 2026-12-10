@@ -172,8 +172,8 @@ def get_best_model(model_name: str, model_family: str) -> dict[str, Any]:
 
 if __name__ == "__main__":
     result = get_best_model(
-        model_name="limited_model_demographics_diagnoses",
-        model_family="xgboost",  # or "xgboost"
+        model_name="only_sent_trans_model_train_val",
+        model_family="logistic_regression",  # "logistic_regression" or "xgboost"
     )
 
     print(json.dumps(result, indent=2))
