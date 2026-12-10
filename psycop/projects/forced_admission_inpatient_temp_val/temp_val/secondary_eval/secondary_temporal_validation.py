@@ -12,7 +12,7 @@ CONFIG_PATH = (
 # Used as the fixed training start for the "cumulative_training" analysis
 # (expanding window from the beginning of the data), and as the lower bound
 # for the "expanding_retrospective" analysis.
-DATASET_START_DATE = "2014-01-01"
+DATASET_START_DATE = "2015-01-01"
 DATASET_START_YEAR = int(DATASET_START_DATE[2:4])
 
 # Most recent year with a usable full evaluation window. Data is only
@@ -37,6 +37,20 @@ def evaluation_interval_for_year(eval_year: int) -> tuple[str, str]:
     if eval_year == LAST_EVAL_YEAR:
         return (start_date, LAST_EVAL_YEAR_END_DATE)
     return (start_date, f"20{eval_year:02d}-12-31")
+
+
+def evaluation_interval_from_year_to_end(eval_year: int) -> tuple[str, str]:
+    """Evaluation interval from the start of `eval_year` through the last
+    available date in the dataset (LAST_EVAL_YEAR_END_DATE).
+
+    Used for the "cumulative_training" analysis: since training data keeps
+    expanding as `eval_year` increases, evaluation should cover *all*
+    remaining/held-out data after training ends, not just the single next
+    calendar year. E.g. training ending 2022-12-31 (eval_year=23) should
+    evaluate on 2023-01-01 through 2024-12-16, not just calendar year 2023.
+    """
+    start_date = f"20{eval_year:02d}-01-01"
+    return (start_date, LAST_EVAL_YEAR_END_DATE)
 
 
 def training_end_date_before_year(eval_year: int) -> str:
@@ -82,7 +96,7 @@ def eval_stratified_split(
 
     # Python dicts are ordered, but we remove the timestamp column before generating predictions.
     # To filter based on timestamp, we need to add the filter before temporal columns are removed.
-    # These shenanigans are needed to insert.
+
     # Handle training set setup
     cfg = (
         cfg.add("trainer.training_outcome_col_name", outcome_col_name)
@@ -157,10 +171,17 @@ def cumulative_training_configs(eval_years: range) -> list[tuple[str, str, tuple
     For each evaluation year, train from the start of the dataset up to (not
     including) that year, using all data accumulated so far. The training
     window therefore expands forward in time as the evaluation year increases.
-    Evaluation covers the full calendar year (see evaluation_interval_for_year).
+    Evaluation covers everything from the start of that year through the
+    last available date in the dataset (see evaluation_interval_from_year_to_end),
+    since a cumulative model should be judged on all the data it hasn't seen
+    yet, not just a single calendar year immediately following training.
     """
     return [
-        (DATASET_START_DATE, training_end_date_before_year(y), evaluation_interval_for_year(y))
+        (
+            DATASET_START_DATE,
+            training_end_date_before_year(y),
+            evaluation_interval_from_year_to_end(y),
+        )
         for y in eval_years
     ]
 
