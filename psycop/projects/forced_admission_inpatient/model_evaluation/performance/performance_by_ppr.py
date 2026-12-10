@@ -46,7 +46,7 @@ def _get_num_of_unique_outcome_events(eval_dataset: EvalDataset) -> int:
 
 
 def _get_number_of_outcome_events_with_at_least_one_true_positve(
-    eval_dataset: EvalDataset, positive_rate: float, min_alert_days: None | int = 30
+    eval_dataset: EvalDataset, positive_rate: float, min_alert_days: None | int = None
 ) -> float:
     """Get number of outcomes with a prediction time that has at least one true positive prediction.
 
@@ -151,7 +151,7 @@ def clean_up_performance_by_ppr(table: pd.DataFrame) -> pd.DataFrame:
 def fa_outpatient_output_performance_by_ppr(
     eval_df: pd.DataFrame,
     eval_dir: str | None = None,
-    positive_rates: Sequence[float] = [0.5, 0.2, 0.1, 0.075, 0.05, 0.04, 0.03, 0.02, 0.01, 0.001],
+    positive_rates: Sequence[float] = [0.5, 0.2, 0.1, 0.075, 0.05, 0.04, 0.03, 0.02, 0.01],
 ) -> pd.DataFrame | None:
     eval_dataset = _df_to_eval_dataset(eval_df)
 
