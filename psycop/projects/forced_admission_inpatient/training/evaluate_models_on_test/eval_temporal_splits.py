@@ -17,11 +17,16 @@ def eval_stratified_split(
 ) -> float | None:
     if test_data_path is None:
         test_data_path = [
-            "E:/shared_resources/forced_admissions_outpatient/flattened_datasets/structured_feature_set/structured_feature_set.parquet"
-r        ]
+            "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
+        ]
     test_run_experiment_name = f"{experiment_name}_best_run_temporal_eval"
 
-    test_run_path = "E:/shared_resources/" + "/forced_admissions_outpatient" + "/eval_runs/" + test_run_experiment_name
+    test_run_path = (
+        "E:/shared_resources/"
+        + "/forced_admissions_inpatient"
+        + "/eval_runs/"
+        + test_run_experiment_name
+    )
 
     outcome_col_name: str = cfg.retrieve("trainer.outcome_col_name")
 
@@ -106,11 +111,9 @@ r        ]
     return train_baseline_model_from_cfg(cfg)
 
 
-def evaluate_feature_set_and_year(
-    feature_set: str, train_end_year: int
+def evaluate_model_and_year(
+    experiment_name: str, train_end_year: int
 ) -> tuple[int, dict[int, float | None]]:
-    experiment_name = f"ECT-{feature_set}-xgboost"
-
     evaluation_years = range(train_end_year, 22)
     year_aurocs = {
         y: eval_stratified_split(
@@ -130,21 +133,21 @@ def evaluate_feature_set_and_year(
 
 if __name__ == "__main__":
     populate_baseline_registry()
-    feature_sets = ["structured_data", "text_only", "structured_text"]
+    experiment_names = ["inv_adm_all_features", "inv_adm_log_reg_all_features"]
     train_end_years = range(16, 21)
 
-    # Create a list of all combinations of feature_set and train_end_year
+    # Create a list of all combinations of experiments and train_end_year
     combinations = [
-        (feature_set, train_end_year)
-        for feature_set in feature_sets
+        (experiment_name, train_end_year)
+        for experiment_name in experiment_names
         for train_end_year in train_end_years
     ]
 
     # compute in parallel across train end year and feature sets (15 workers)
     # can be flattened to be done across evaluation years as well but, meh
     results = Parallel(n_jobs=len(combinations))(
-        delayed(evaluate_feature_set_and_year)(
-            feature_set=feature_set, train_end_year=train_end_year
+        delayed(evaluate_model_and_year)(
+            experiment_name=experiment_name, train_end_year=train_end_year
         )
-        for feature_set, train_end_year in combinations
+        for experiment_name, train_end_year in combinations
     )

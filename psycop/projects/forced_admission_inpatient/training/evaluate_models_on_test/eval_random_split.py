@@ -15,7 +15,7 @@ def eval_random_split_test_set(
 ):
     if test_data_path is None:
         test_data_path = [
-            "E:/shared_resources/forced_admissions_outpatient/flattened_datasets/structured_feature_set/structured_feature_set.parquet"
+            "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
         ]
     if test_split is None:
         test_split = ["val"]
@@ -25,7 +25,7 @@ def eval_random_split_test_set(
 
     test_run_path = (
         "E:/shared_resources/"
-        + "/forced_admissions_outpatient"
+        + "/forced_admissions_inpatient"
         + "/eval_runs/"
         + test_run_experiment_name
     )
@@ -96,7 +96,5 @@ if __name__ == "__main__":
     populate_baseline_registry()
 
     eval_random_split_test_set(
-        experiment_name="full_model_without_text_features",
-        train_splits=["train"],
-        test_split=["val"],
+        experiment_name="inv_adm_all_features", train_splits=["train", "val"], test_split=["test"]
     )
