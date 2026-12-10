@@ -1,4 +1,3 @@
-cruft==2.15.0
 lumberman # Pull request management with graphite, written by MB
 invoke==2.1.0
 lefthook==0.1.2
