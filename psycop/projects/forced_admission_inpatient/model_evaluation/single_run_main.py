@@ -88,6 +88,10 @@ if __name__ == "__main__":
     )
     MAIN_METRIC = "all_oof_BinaryAUROC"
 
+    name = "XGBoost - All predictors"
+    experiment = "inv_adm_all_features"
+    experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
+    eval_df = read_eval_df_from_disk(experiment_path)
     structured_text_experiment = "inv_adm_log_reg_all_features"
     structured_text_experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{structured_text_experiment}_best_run_evaluated_on_test"
     structured_text_df = read_eval_df_from_disk(structured_text_experiment_path)
@@ -97,7 +101,10 @@ if __name__ == "__main__":
     flattend_df_dir = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
     outcome_timestamp_col_name = "timestamp_outcome__within_180_days_earliest_fallback_nan"
 
-    save_dir = Path(structured_text_experiment_path + "/figures")
+    flattend_df_dir = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
+    outcome_timestamp_col_name = "timestamp_outcome__within_180_days_earliest_fallback_nan"
+
+    save_dir = Path(experiment_path + "/figures")
     save_dir.mkdir(parents=True, exist_ok=True)
 
     figure = single_run_main(
