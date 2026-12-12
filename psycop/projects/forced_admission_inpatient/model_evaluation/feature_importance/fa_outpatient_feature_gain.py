@@ -117,7 +117,7 @@ def fa_inpatient_feature_importance_table_facade(pipeline: Pipeline, output_dir:
 
 if __name__ == "__main__":
     experiment_name = "inv_adm_all_features"
-    eval_dir = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment_name}_second_best_run_evaluated_on_test"
+    eval_dir = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment_name}_best_run_evaluated_on_test"
     pipeline = joblib.load(Path(eval_dir) / "sklearn_pipe.pkl")
 
     feat_imp = fa_inpatient_feature_importance_table_facade(

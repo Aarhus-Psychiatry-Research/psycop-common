@@ -21,7 +21,7 @@ def eval_random_split_test_set(
         test_split = ["val"]
     if train_splits is None:
         train_splits = ["train"]
-    test_run_experiment_name = f"{experiment_name}_second_best_run_{test_run_name}"
+    test_run_experiment_name = f"{experiment_name}_best_run_{test_run_name}"
 
     test_run_path = (
         "E:/shared_resources/"
