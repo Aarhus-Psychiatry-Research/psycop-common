@@ -9,7 +9,6 @@ from psycop.projects.clozapine.model_eval.config import COLORS
 from psycop.projects.forced_admission_outpatient.model_evaluation.single_run_artifact import (
     SingleRunPlot,
 )
-from psycop.projects.t2d.paper_outputs.config import FONT_SIZES
 
 
 @dataclass(frozen=True)
@@ -46,8 +45,8 @@ class ConfusionMatrixPlot(SingleRunPlot):
                 panel_grid_minor=pn.element_blank(),
                 panel_background=pn.element_blank(),
                 legend_position="none",
-                axis_text_x=pn.element_text(size=FONT_SIZES.axis_tick_labels),
-                axis_text_y=pn.element_text(size=FONT_SIZES.axis_tick_labels),
+                axis_text_x=pn.element_text(size=20, color="black"),
+                axis_text_y=pn.element_text(size=20, color="black"),
             )
             + pn.scale_y_discrete(reverse=True)
             + pn.labs(x=f"Actual {self.outcome_label}", y=f"Predicted {self.outcome_label}")

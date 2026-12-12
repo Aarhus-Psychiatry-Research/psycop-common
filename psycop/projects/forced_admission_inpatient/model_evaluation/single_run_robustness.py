@@ -95,13 +95,20 @@ if __name__ == "__main__":
     from psycop.common.global_utils.mlflow.mlflow_data_extraction import EvalFrame
     from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
 
-    experiment = "inv_adm_all_features"
-    experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
+    experiment = "ia_outpatient_all_features_training"
+    experiment_path = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
     eval_df = read_eval_df_from_disk(experiment_path)
+
+    eval_df = eval_df.with_columns(
+        [pl.col("y").cast(pl.Int64), pl.col("y_hat_prob").cast(pl.Float64)]
+    )
+
     eval_frame = EvalFrame(frame=eval_df, allow_extra_columns=True)
 
     all_visits_df = pl.from_pandas(physical_visits_to_psychiatry())
+
     sex_df = pl.from_pandas(sex_female())
+
     birthday = pl.from_pandas(birthdays())
 
     single_run_robustness(

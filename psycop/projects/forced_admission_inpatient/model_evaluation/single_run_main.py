@@ -7,20 +7,23 @@ import polars as pl
 
 from psycop.common.global_utils.mlflow.mlflow_data_extraction import EvalFrame
 from psycop.common.model_evaluation.patchwork.patchwork_grid import create_patchwork_grid
-from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.roc_by_multiple_runs_model import (
+from psycop.projects.forced_admission_inpatient.model_evaluation.auroc_by.roc_by_multiple_runs_model import (
     ExperimentWithNames,
     group_auroc_model,
 )
-from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.roc_by_multiple_runs_view import (
+from psycop.projects.forced_admission_inpatient.model_evaluation.auroc_by.roc_by_multiple_runs_view import (
     ROCByGroupPlot,
 )
-from psycop.projects.forced_admission_outpatient.model_evaluation.confusion_matrix.model import (
+from psycop.projects.forced_admission_inpatient.model_evaluation.confusion_matrix.model import (
     confusion_matrix_model,
 )
-from psycop.projects.forced_admission_outpatient.model_evaluation.confusion_matrix.view import (
+from psycop.projects.forced_admission_inpatient.model_evaluation.confusion_matrix.view import (
     ConfusionMatrixPlot,
 )
-from psycop.projects.forced_admission_outpatient.model_evaluation.single_run_artifact import (
+from psycop.projects.forced_admission_inpatient.model_evaluation.performance.sensivity_by_time_to_event import (
+    SensitivityByTimeToEventPlot,
+)
+from psycop.projects.forced_admission_inpatient.model_evaluation.single_run_artifact import (
     SingleRunPlot,
 )
 from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
@@ -35,6 +38,8 @@ log = logging.getLogger(__name__)
 
 def single_run_main(
     eval_df: pl.DataFrame,
+    flattened_df_path: str,
+    outcome_timestamp_col_name: str,
     group_auroc_experiments: ExperimentWithNames,
     desired_positive_rate: float,
     outcome_label: str,
@@ -51,6 +56,11 @@ def single_run_main(
         ConfusionMatrixPlot(
             confusion_matrix_model(eval_df=eval_df, desired_positive_rate=desired_positive_rate),
             outcome_label=outcome_label,
+        ),
+        SensitivityByTimeToEventPlot(
+            eval_df=eval_df,
+            flattened_df_path=flattened_df_path,
+            outcome_timestamp_col_name=outcome_timestamp_col_name,
         ),
     ]
 
@@ -82,18 +92,30 @@ if __name__ == "__main__":
     experiment = "inv_adm_all_features"
     experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
     eval_df = read_eval_df_from_disk(experiment_path)
+    structured_text_experiment = "inv_adm_log_reg_all_features"
+    structured_text_experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{structured_text_experiment}_best_run_evaluated_on_test"
+    structured_text_df = read_eval_df_from_disk(structured_text_experiment_path)
 
-    feature_set_eval_dfs = {f"{name}": eval_df}
+    feature_set_eval_dfs = {"Structured + text": structured_text_df}
+
+    flattend_df_dir = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
+    outcome_timestamp_col_name = "timestamp_outcome__within_180_days_earliest_fallback_nan"
+
+    flattend_df_dir = "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
+    outcome_timestamp_col_name = "timestamp_outcome__within_180_days_earliest_fallback_nan"
 
     save_dir = Path(experiment_path + "/figures")
     save_dir.mkdir(parents=True, exist_ok=True)
 
     figure = single_run_main(
-        eval_df=eval_df,
+        eval_df=structured_text_df,
+        flattened_df_path=flattend_df_dir,
+        outcome_timestamp_col_name=outcome_timestamp_col_name,
         group_auroc_experiments=ExperimentWithNames(feature_set_eval_dfs),
         desired_positive_rate=0.05,
         outcome_label="Involuntary admissions",
         first_letter_index=0,
     )
 
-    figure.savefig(save_dir / "main_performance_plot.png")
+    figure.savefig(save_dir / "erratum_2026_fao_log_reg_main_plot.pdf")
+    figure.savefig(save_dir / "erratum_2026_fao_log_regmain_plot.png", dpi=600)
