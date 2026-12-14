@@ -397,4 +397,8 @@ ignore:
     - '*':
         reason: Vulnerable through ImageMath module used on .tiff files. We do not use either. Approved via slack conversation in programming channel on 02-12-26.
         created: 2026-12-02T14:26:00.000Z
+  SNYK-PYTHON-PYYAML-23352466:
+    - '*':
+        reason: CPU exhaustion vulnerability with upcoming fix. Will update pyyaml when available. Check for update on 28/12/26.
+        created: 2026-12-14T15:25:00.000Z
 patch: {}
