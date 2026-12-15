@@ -73,7 +73,9 @@ def fa_inpatient_parse_temporal_feature(full_string: str) -> str:
 def fa_inpatient_feature_name_to_readable(full_string: str) -> str:
     if "within" not in full_string:
         output_string = fa_inpatient_parse_static_feature(full_string)
+        output_string = fa_inpatient_parse_static_feature(full_string)
     else:
+        output_string = fa_inpatient_parse_temporal_feature(full_string=full_string)
         output_string = fa_inpatient_parse_temporal_feature(full_string=full_string)
     return output_string
 
