@@ -15,6 +15,12 @@ from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.age_m
 from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.age_view import (
     AUROCByAge,
 )
+from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.day_of_week_model import (
+    auroc_by_day_of_week_model,
+)
+from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.day_of_week_view import (
+    AUROCByDayOfWeekPlot,
+)
 from psycop.projects.forced_admission_outpatient.model_evaluation.auroc_by.quarter_model import (
     auroc_by_quarter_model,
 )
@@ -63,6 +69,7 @@ def single_run_robustness(
             auroc_by_time_from_first_visit_model(eval_frame=eval_frame, all_visits_df=all_visits_df)  # type: ignore
         ),
         AUROCByQuarterPlot(auroc_by_quarter_model(eval_frame=eval_frame)),  # type: ignore
+        AUROCByDayOfWeekPlot(auroc_by_day_of_week_model(eval_frame=eval_frame)),  # type: ignore
     ]
 
     ggplots: list[pn.ggplot] = []
@@ -95,20 +102,13 @@ if __name__ == "__main__":
     from psycop.common.global_utils.mlflow.mlflow_data_extraction import EvalFrame
     from psycop.projects.restraint.evaluation.utils import read_eval_df_from_disk
 
-    experiment = "ia_outpatient_all_features_training"
-    experiment_path = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
+    experiment = "inv_adm_all_features_v2"
+    experiment_path = f"E:/shared_resources/forced_admissions_inpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
     eval_df = read_eval_df_from_disk(experiment_path)
-
-    eval_df = eval_df.with_columns(
-        [pl.col("y").cast(pl.Int64), pl.col("y_hat_prob").cast(pl.Float64)]
-    )
-
     eval_frame = EvalFrame(frame=eval_df, allow_extra_columns=True)
 
     all_visits_df = pl.from_pandas(physical_visits_to_psychiatry())
-
     sex_df = pl.from_pandas(sex_female())
-
     birthday = pl.from_pandas(birthdays())
 
     single_run_robustness(

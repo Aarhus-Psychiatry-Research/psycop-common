@@ -170,7 +170,7 @@ combined = pd.concat([visit_table_one, patient_table_one])
 
 get_best_eval_pipeline().paper_outputs.paths.tables.mkdir(parents=True, exist_ok=True)
 combined.to_csv(
-    get_best_eval_pipeline().paper_outputs.paths.tables / "descriptive_stats_table_check_up.csv"
+    get_best_eval_pipeline().paper_outputs.paths.tables / "descriptive_stats_table_2026.csv"
 )
 
 # %%

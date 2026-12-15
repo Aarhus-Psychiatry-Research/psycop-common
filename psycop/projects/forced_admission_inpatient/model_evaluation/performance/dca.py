@@ -54,27 +54,38 @@ def decision_curve_analysis(eval_df: pl.DataFrame) -> dict:  # type: ignore
     return dca
 
 
-def plot_decision_curve(dca: dict, save_dir: Path):  # type: ignore
-    # Perform Decision Curve Analysis
-
+def plot_decision_curve_multiple_models(dcas: dict[str, dict], save_dir: Path):  # type: ignore
     plt.figure(figsize=(8, 6), dpi=300)
 
+    # Treat all / none drawn once (assumes both models use the same test set)
+    first_dca = next(iter(dcas.values()))
+
     plt.plot(
-        dca["thresholds"],
-        dca["net_benefit_model"],
-        label="Decision Curve Analysis",
-        color="#0072B2",
-    )
-    plt.plot(
-        dca["thresholds"],
-        dca["net_benefit_all"],
+        first_dca["thresholds"],
+        first_dca["net_benefit_all"],
         label="Treat All",
         linestyle="--",
         color="#009E73",
     )
     plt.plot(
-        dca["thresholds"], dca["net_benefit_none"], label="Treat None", linestyle="--", color="gray"
+        first_dca["thresholds"],
+        first_dca["net_benefit_none"],
+        label="Treat None",
+        linestyle="--",
+        color="gray",
     )
+
+    # One line per model
+    palette = plt.cm.get_cmap("tab10", len(dcas) + 1)
+    for i, (model_name, dca) in enumerate(dcas.items(), 1):
+        plt.plot(
+            dca["thresholds"],
+            dca["net_benefit_model"],
+            label=model_name,
+            color=palette(i),
+            linewidth=1.5,
+            alpha=0.9,
+        )
 
     plt.xlabel("Threshold Probability")
     plt.ylabel("Net Benefit")
@@ -86,24 +97,29 @@ def plot_decision_curve(dca: dict, save_dir: Path):  # type: ignore
     plt.ylim(-0.2, 0.15)
 
     save_dir.mkdir(parents=True, exist_ok=True)
-    save_path_png = save_dir / "figures" / "dca.png"
+    save_path_png = save_dir / "dca_all_models.png"
 
     plt.savefig(save_path_png, format="png", dpi=600, bbox_inches="tight")
-
     plt.close()
 
 
 if __name__ == "__main__":
-    experiment = "ia_outpatient_all_features_training"
-    experiment_path = f"E:/shared_resources/forced_admissions_outpatient/eval_runs/{experiment}_best_run_evaluated_on_test"
-    eval_df = read_eval_df_from_disk(experiment_path)
+    base_path = "E:/shared_resources/forced_admissions_inpatient/eval_runs"
+    experiments = {
+        "Model 1": "inv_adm_all_features_v2",
+        "Model 2": "inv_adm_log_reg_all_features_v2",
+    }
 
-    eval_df = eval_df.with_columns(
-        [pl.col("y").cast(pl.Int64), pl.col("y_hat_prob").cast(pl.Float64)]
-    )
+    dcas = {}
+    for label, experiment in experiments.items():
+        experiment_path = f"{base_path}/{experiment}_best_run_evaluated_on_test"
+        eval_df = read_eval_df_from_disk(experiment_path)
+        eval_df = eval_df.with_columns(
+            [pl.col("y").cast(pl.Int64), pl.col("y_hat_prob").cast(pl.Float64)]
+        )
+        dcas[label] = decision_curve_analysis(eval_df=eval_df)
 
-    # Compute DCA
     dca = decision_curve_analysis(eval_df=eval_df)
 
-    # Plot and save single-model DCA
-    plot_decision_curve(dca=dca, save_dir=Path(experiment_path))
+    save_dir = Path(base_path) / "figures_v2"
+    plot_decision_curve_multiple_models(dcas=dcas, save_dir=save_dir)
