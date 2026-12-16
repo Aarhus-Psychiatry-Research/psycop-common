@@ -96,5 +96,7 @@ if __name__ == "__main__":
     populate_baseline_registry()
 
     eval_random_split_test_set(
-        experiment_name="inv_adm_all_features", train_splits=["train", "val"], test_split=["test"]
+        experiment_name="inv_adm_all_features_v2",
+        train_splits=["train", "val"],
+        test_split=["test"],
     )

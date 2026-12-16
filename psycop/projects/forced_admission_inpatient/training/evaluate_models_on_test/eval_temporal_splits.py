@@ -133,7 +133,7 @@ def evaluate_model_and_year(
 
 if __name__ == "__main__":
     populate_baseline_registry()
-    experiment_names = ["inv_adm_all_features", "inv_adm_log_reg_all_features"]
+    experiment_names = ["inv_adm_all_features_v2"]
     train_end_years = range(16, 21)
 
     # Create a list of all combinations of experiments and train_end_year
