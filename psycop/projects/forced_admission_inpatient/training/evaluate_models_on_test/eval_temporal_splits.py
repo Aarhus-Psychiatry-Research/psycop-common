@@ -19,7 +19,7 @@ def eval_stratified_split(
         test_data_path = [
             "E:/shared_resources/forced_admissions_inpatient/flattened_datasets/2026_full_feature_set_with_sentence_transformers_and_tfidf_750/2026_full_feature_set.parquet"
         ]
-    test_run_experiment_name = f"{experiment_name}_best_run_temporal_eval"
+    test_run_experiment_name = f"{experiment_name}_best_run_temporal"
 
     test_run_path = (
         "E:/shared_resources/"
@@ -133,8 +133,8 @@ def evaluate_model_and_year(
 
 if __name__ == "__main__":
     populate_baseline_registry()
-    experiment_names = ["inv_adm_all_features_v2"]
-    train_end_years = range(16, 21)
+    experiment_names = ["inv_adm_log_reg_all_features_v2"]
+    train_end_years = range(15, 21)
 
     # Create a list of all combinations of experiments and train_end_year
     combinations = [
@@ -143,11 +143,22 @@ if __name__ == "__main__":
         for train_end_year in train_end_years
     ]
 
-    # compute in parallel across train end year and feature sets (15 workers)
-    # can be flattened to be done across evaluation years as well but, meh
-    results = Parallel(n_jobs=len(combinations))(
-        delayed(evaluate_model_and_year)(
-            experiment_name=experiment_name, train_end_year=train_end_year
+    # Evaluate the first combination sequentially
+    first_experiment, first_train_end_year = combinations[0]
+
+    results = [
+        evaluate_model_and_year(
+            experiment_name=first_experiment, train_end_year=first_train_end_year
         )
-        for experiment_name, train_end_year in combinations
+    ]
+
+    # Evaluate the remaining combinations in parallel
+    # (15 workers)
+    results.extend(
+        Parallel(n_jobs=15)(
+            delayed(evaluate_model_and_year)(
+                experiment_name=experiment_name, train_end_year=train_end_year
+            )
+            for experiment_name, train_end_year in combinations[1:]
+        )  # type: ignore
     )
